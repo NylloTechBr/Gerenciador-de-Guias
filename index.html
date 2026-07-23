@@ -1,0 +1,1483 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Controle de Pagamento (Fios de Conta)</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+        }
+    </script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <style>
+        .theme-transition {
+            transition: background-color 0.3s ease, border-color 0.3s ease, text-color 0.3s ease, box-shadow 0.3s ease;
+        }
+        @media print {
+            body { background-color: white !important; color: black !important; }
+            .no-print { display: none !important; }
+            .print-full-width { width: 100% !important; max-width: 100% !important; }
+            table { border: 1px solid #cbd5e1 !important; }
+            th, td { padding: 8px !important; border-bottom: 1px solid #cbd5e1 !important; color: black !important; }
+        }
+    </style>
+</head>
+<body class="bg-slate-50 dark:bg-slate-950 text-slate-800 dark:text-slate-100 min-h-screen theme-transition pb-12">
+
+    <header class="bg-slate-900 text-white shadow-md no-print theme-transition">
+        <div class="max-w-7xl mx-auto px-4 py-4 flex flex-col md:flex-row justify-between items-center gap-4">
+            <div class="flex items-center gap-3">
+                <div class="bg-indigo-600 p-2.5 rounded-lg text-xl flex items-center justify-center">
+                    <i class="fa-solid fa-cloud"></i>
+                </div>
+                <div>
+                    <h1 class="text-xl font-bold tracking-tight">Controle de Pagamento (Fios de Conta)</h1>
+                    <div class="flex flex-wrap items-center gap-2 mt-0.5">
+                        <p class="text-xs text-slate-400">Templo de Umbanda Caboclo Ubirajara e Vovó Rita</p>
+                        <span id="connection-badge" class="inline-flex items-center gap-1 text-[10px] bg-slate-500/10 text-slate-400 px-2 py-0.5 rounded-full font-semibold border border-slate-500/20">
+                            <i class="fa-solid fa-spinner animate-spin text-[8px]"></i> Conectando...
+                        </span>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="flex flex-wrap gap-2">
+                <button onclick="alternarTema()" class="bg-slate-800 hover:bg-slate-700 dark:bg-slate-800 dark:hover:bg-slate-700 text-white p-2.5 rounded-lg text-sm transition flex items-center justify-center" title="Alternar Tema">
+                    <i id="theme-icon" class="fa-solid fa-moon"></i>
+                </button>
+                <button onclick="exportarExcel()" class="bg-emerald-600 hover:bg-emerald-700 text-white font-semibold py-2 px-3 rounded-lg text-sm transition flex items-center gap-2 shadow-sm">
+                    <i class="fa-solid fa-file-excel"></i> Exportar Excel
+                </button>
+                <button onclick="window.print()" class="bg-indigo-600 hover:bg-indigo-700 text-white font-semibold py-2 px-3 rounded-lg text-sm transition flex items-center gap-2 shadow-sm">
+                    <i class="fa-solid fa-file-pdf"></i> Imprimir / PDF
+                </button>
+                <button onclick="confirmarLimparTudo()" class="bg-rose-600 hover:bg-rose-700 text-white font-semibold py-2 px-3 rounded-lg text-sm transition flex items-center gap-2 shadow-sm" title="Excluir todos os dados do banco">
+                    <i class="fa-solid fa-trash-can"></i> Limpar Banco
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <main class="max-w-7xl mx-auto px-4 py-6">
+        
+        <section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-6 no-print">
+            <div class="bg-white dark:bg-slate-900 p-5 rounded-xl shadow-sm border border-slate-100 dark:border-slate-800 flex items-center justify-between theme-transition">
+                <div>
+                    <span class="text-xs text-slate-400 dark:text-slate-500 font-semibold block uppercase tracking-wider">Total de Pedidos</span>
+                    <span id="card-total-pedidos" class="text-2xl font-bold text-slate-800 dark:text-slate-100">0</span>
+                </div>
+                <div class="text-indigo-600 dark:text-indigo-400 bg-indigo-50 dark:bg-indigo-950/40 p-3 rounded-full text-lg"><i class="fa-solid fa-receipt"></i></div>
+            </div>
+            <div class="bg-white dark:bg-slate-900 p-5 rounded-xl shadow-sm border border-slate-100 dark:border-slate-800 flex items-center justify-between theme-transition">
+                <div>
+                    <span class="text-xs text-slate-400 dark:text-slate-500 font-semibold block uppercase tracking-wider">Valor em Caixa</span>
+                    <span id="card-valor-caixa" class="text-2xl font-bold text-emerald-600 dark:text-emerald-400">R$ 0,00</span>
+                </div>
+                <div class="text-emerald-600 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/40 p-3 rounded-full text-lg"><i class="fa-solid fa-money-bill-wave"></i></div>
+            </div>
+            <div class="bg-white dark:bg-slate-900 p-5 rounded-xl shadow-sm border border-slate-100 dark:border-slate-800 flex items-center justify-between theme-transition">
+                <div>
+                    <span class="text-xs text-slate-400 dark:text-slate-500 font-semibold block uppercase tracking-wider">A Receber</span>
+                    <span id="card-valor-pendente" class="text-2xl font-bold text-amber-500 dark:text-amber-400">R$ 0,00</span>
+                </div>
+                <div class="text-amber-500 dark:text-amber-400 bg-amber-50 dark:bg-amber-950/40 p-3 rounded-full text-lg"><i class="fa-solid fa-hourglass-half"></i></div>
+            </div>
+            <div class="bg-white dark:bg-slate-900 p-5 rounded-xl shadow-sm border border-slate-100 dark:border-slate-800 flex items-center justify-between theme-transition">
+                <div>
+                    <span class="text-xs text-slate-400 dark:text-slate-500 font-semibold block uppercase tracking-wider">Total Geral</span>
+                    <span id="card-valor-total" class="text-2xl font-bold text-slate-800 dark:text-slate-100">R$ 0,00</span>
+                </div>
+                <div class="text-slate-600 dark:text-slate-400 bg-slate-100 dark:bg-slate-800 p-3 rounded-full text-lg"><i class="fa-solid fa-calculator"></i></div>
+            </div>
+        </section>
+
+        <div class="border-b border-slate-200 dark:border-slate-800 mb-6 no-print">
+            <nav class="flex space-x-2 md:space-x-4" aria-label="Tabs">
+                <button onclick="mudarAba('pedidos')" id="tab-pedidos" class="px-4 py-3 font-bold text-sm border-b-2 border-indigo-600 text-indigo-600 dark:text-indigo-400 flex items-center gap-2 transition-all">
+                    <i class="fa-solid fa-cart-shopping"></i> Gerenciar Pedidos
+                </button>
+                <button onclick="mudarAba('guias')" id="tab-guias" class="px-4 py-3 font-bold text-sm border-b-2 border-transparent text-slate-500 hover:text-indigo-600 hover:border-indigo-600 dark:text-slate-400 dark:hover:text-slate-200 flex items-center gap-2 transition-all">
+                    <i class="fa-solid fa-gem"></i> Catálogo de Guias
+                </button>
+                <button onclick="mudarAba('categorias')" id="tab-categorias" class="px-4 py-3 font-bold text-sm border-b-2 border-transparent text-slate-500 hover:text-indigo-600 hover:border-indigo-600 dark:text-slate-400 dark:hover:text-slate-200 flex items-center gap-2 transition-all">
+                    <i class="fa-solid fa-tags"></i> Categorias
+                </button>
+            </nav>
+        </div>
+
+        <div id="aba-conteudo-pedidos" class="space-y-6">
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                <div class="lg:col-span-2 bg-white dark:bg-slate-900 rounded-xl shadow-sm border border-slate-100 dark:border-slate-800 p-6 theme-transition">
+                    <div class="flex items-center gap-2 border-b border-slate-100 dark:border-slate-800 pb-4 mb-4">
+                        <i class="fa-solid fa-cart-plus text-indigo-600 dark:text-indigo-400 text-lg"></i>
+                        <h2 class="text-lg font-bold text-slate-800 dark:text-slate-100">Registrar Novo Pedido</h2>
+                    </div>
+
+                    <form id="form-pedido" onsubmit="event.preventDefault();" class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <div class="sm:col-span-2 border-b border-slate-100 dark:border-slate-800 pb-1">
+                            <span class="text-xs font-bold text-indigo-600 dark:text-indigo-400 uppercase tracking-wider">1. Dados do Cliente</span>
+                        </div>
+
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase mb-1">Nome do Cliente</label>
+                            <input type="text" id="cliente" required class="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg p-2.5 text-sm text-slate-800 dark:text-slate-100 focus:ring-2 focus:ring-indigo-500 focus:outline-none" placeholder="Nome completo">
+                        </div>
+
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase mb-1">Público Alvo</label>
+                            <select id="publico" class="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg p-2.5 text-sm text-slate-800 dark:text-slate-100 focus:ring-2 focus:ring-indigo-500 focus:outline-none">
+                                <option value="Filho">Filho</option>
+                                <option value="Consulente">Consulente</option>
+                            </select>
+                        </div>
+
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase mb-1">Valor Pago Inicial (R$)</label>
+                            <input type="number" id="valor-pago-inicial" min="0" step="0.01" value="0.00" class="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg p-2.5 text-sm text-slate-800 dark:text-slate-100 focus:ring-2 focus:ring-indigo-500 focus:outline-none">
+                        </div>
+
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase mb-1">Data do Pagamento</label>
+                            <input type="date" id="data-pagamento-inicial" class="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg p-2.5 text-sm text-slate-800 dark:text-slate-100 focus:ring-2 focus:ring-indigo-500 focus:outline-none">
+                        </div>
+
+                        <div class="sm:col-span-2 border-b border-slate-100 dark:border-slate-800 pb-1 mt-4">
+                            <span class="text-xs font-bold text-indigo-600 dark:text-indigo-400 uppercase tracking-wider">2. Adicionar Guia / Item ao Pedido</span>
+                        </div>
+
+                        <div class="sm:col-span-2">
+                            <label class="block text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase mb-1">Selecione (Categoria & Guia)</label>
+                            <select id="select-guia" onchange="selecionarGuiaCatalogo()" class="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg p-2.5 text-sm text-slate-800 dark:text-slate-100 focus:ring-2 focus:ring-indigo-500 focus:outline-none">
+                            </select>
+                        </div>
+
+                        <div class="grid grid-cols-2 gap-2">
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase mb-1">Firma?</label>
+                                <select id="com-firma" onchange="calcularTotalAutomatico()" class="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg p-2.5 text-sm text-slate-800 dark:text-slate-100 focus:ring-2 focus:ring-indigo-500 focus:outline-none">
+                                    <option value="sem">Sem Firma</option>
+                                    <option value="com">Com Firma</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase mb-1">Pingente?</label>
+                                <select id="com-pingente" onchange="calcularTotalAutomatico()" class="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg p-2.5 text-sm text-slate-800 dark:text-slate-100 focus:ring-2 focus:ring-indigo-500 focus:outline-none">
+                                    <option value="sem">Sem Pingente</option>
+                                    <option value="com">Com Pingente</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <div class="grid grid-cols-2 gap-2">
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase mb-1">Qtd Fios</label>
+                                <input type="number" id="fios" min="1" value="1" oninput="calcularTotalAutomatico()" class="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg p-2.5 text-sm text-slate-800 dark:text-slate-100 focus:ring-2 focus:ring-indigo-500 focus:outline-none">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase mb-1">Qtd Guias</label>
+                                <input type="number" id="quantidade" min="1" value="1" oninput="calcularTotalAutomatico()" class="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg p-2.5 text-sm text-slate-800 dark:text-slate-100 focus:ring-2 focus:ring-indigo-500 focus:outline-none">
+                            </div>
+                        </div>
+
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase mb-1">Adicional Manual (R$)</label>
+                            <input type="number" id="adicional" min="0" value="0.00" step="0.01" oninput="calcularTotalAutomatico()" class="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg p-2.5 text-sm text-slate-800 dark:text-slate-100 focus:ring-2 focus:ring-indigo-500 focus:outline-none">
+                        </div>
+
+                        <div class="sm:col-span-2">
+                            <label class="block text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase mb-1">Especificações da Guia (Escreva o Pedido Aqui)</label>
+                            <input type="text" id="especificacao" class="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg p-2.5 text-sm text-slate-800 dark:text-slate-100 focus:ring-2 focus:ring-indigo-500 focus:outline-none" placeholder="Ex: Miçanga leitosa azul">
+                        </div>
+
+                        <div class="sm:col-span-2 flex justify-between items-center gap-4 bg-slate-50 dark:bg-slate-800/40 p-3 rounded-lg border border-dashed border-slate-300 dark:border-slate-700 mt-2">
+                            <div class="text-xs text-slate-500 dark:text-slate-400">
+                                Valor do Item: <span id="label-preco-base" class="font-bold text-slate-800 dark:text-slate-200">R$ 0,00</span> 
+                                <span class="block text-[10px]">Total do Item Atual: <strong id="valor-item-exibido" class="text-indigo-600 dark:text-indigo-400 font-bold">R$ 0,00</strong></span>
+                            </div>
+                            <button type="button" onclick="adicionarItemNaSacola()" class="bg-indigo-600 hover:bg-indigo-700 text-white font-semibold py-2 px-4 rounded-lg text-xs transition flex items-center gap-1 shadow-sm">
+                                <i class="fa-solid fa-plus"></i> Inserir na Sacola
+                            </button>
+                        </div>
+                    </form>
+                </div>
+
+                <div class="bg-white dark:bg-slate-900 rounded-xl shadow-sm border border-slate-100 dark:border-slate-800 p-6 flex flex-col justify-between theme-transition">
+                    <div>
+                        <div class="flex justify-between items-center mb-4 border-b border-slate-100 dark:border-slate-800 pb-4">
+                            <h3 class="text-base font-bold text-slate-800 dark:text-slate-100 flex items-center gap-2">
+                                <i class="fa-solid fa-bag-shopping text-indigo-600"></i> Sacola do Cliente
+                            </h3>
+                            <span id="sacola-contador" class="text-xs font-semibold text-indigo-600 dark:text-indigo-400 bg-indigo-50 dark:bg-indigo-950/40 px-2.5 py-0.5 rounded-full">0 item(ns)</span>
+                        </div>
+                        
+                        <div id="sacola-itens-lista" class="space-y-4 max-h-80 overflow-y-auto pr-1 mb-4">
+                            <p class="text-xs text-slate-400 dark:text-slate-500 italic text-center py-8">Nenhum item adicionado à sacola de pedidos deste cliente.</p>
+                        </div>
+                    </div>
+
+                    <div class="border-t border-slate-100 dark:border-slate-800 pt-4 space-y-4">
+                        <div class="flex items-center justify-between bg-indigo-50 dark:bg-indigo-950/40 p-4 rounded-xl border border-indigo-100 dark:border-indigo-900/60">
+                            <div>
+                                <span class="text-xs text-indigo-700 dark:text-indigo-400 font-bold block uppercase tracking-wider">Subtotal Acumulado</span>
+                            </div>
+                            <div class="text-right">
+                                <span id="valor-total-exibido" class="text-xl font-black text-indigo-900 dark:text-indigo-300">R$ 0,00</span>
+                            </div>
+                        </div>
+
+                        <button onclick="finalizarPedido(event)" type="button" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-3 px-4 rounded-lg shadow-md transition flex items-center justify-center gap-2">
+                            <i class="fa-solid fa-circle-check"></i> Fechar e Gravar Pedido
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <div class="bg-white dark:bg-slate-900 rounded-xl shadow-sm border border-slate-100 dark:border-slate-800 overflow-hidden theme-transition">
+                <div class="p-6 border-b border-slate-100 dark:border-slate-800 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+                    <div class="flex items-center gap-2">
+                        <i class="fa-solid fa-list-check text-indigo-600 dark:text-indigo-400 text-lg"></i>
+                        <h2 class="text-lg font-bold text-slate-800 dark:text-slate-100">Relação de Pedidos Cadastrados</h2>
+                    </div>
+                    <div class="flex flex-wrap gap-2">
+                        <button onclick="filtrarPedidos('Todos')" class="filtro-btn bg-indigo-50 dark:bg-indigo-950/50 text-indigo-700 dark:text-indigo-300 border border-indigo-100 dark:border-indigo-900/60 font-semibold py-1.5 px-3 rounded-lg text-xs transition">Todos</button>
+                        <button onclick="filtrarPedidos('Pago')" class="filtro-btn bg-slate-50 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700 font-semibold py-1.5 px-3 rounded-lg text-xs transition">Pagos</button>
+                        <button onclick="filtrarPedidos('Parcial')" class="filtro-btn bg-slate-50 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700 font-semibold py-1.5 px-3 rounded-lg text-xs transition">Parciais</button>
+                        <button onclick="filtrarPedidos('Pendente')" class="filtro-btn bg-slate-50 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700 font-semibold py-1.5 px-3 rounded-lg text-xs transition">Pendentes</button>
+                    </div>
+                </div>
+
+                <div class="overflow-x-auto w-full">
+                    <table class="w-full border-collapse text-left text-sm text-slate-600 dark:text-slate-300">
+                        <thead class="bg-slate-900 dark:bg-slate-950 text-white font-semibold">
+                            <tr>
+                                <th class="p-4 rounded-tl-lg">Cliente / Público</th>
+                                <th class="p-4 w-[35%]">Itens do Pedido (Por Categoria)</th>
+                                <th class="p-4 text-center">Status</th>
+                                <th class="p-4 text-center">Último Pag.</th>
+                                <th class="p-4 text-right">Total</th>
+                                <th class="p-4 text-right">Pago</th>
+                                <th class="p-4 text-right">A Receber</th>
+                                <th class="p-4 text-center rounded-tr-lg no-print">Ação</th>
+                            </tr>
+                        </thead>
+                        <tbody id="corpo-pedidos" class="divide-y divide-slate-100 dark:divide-slate-800">
+                        </tbody>
+                    </table>
+                </div>
+
+                <div class="bg-slate-50 dark:bg-slate-950/60 p-4 border-t border-slate-100 dark:border-slate-800 flex flex-col sm:flex-row justify-between items-center gap-4 text-slate-500 dark:text-slate-400 text-xs font-semibold">
+                    <div>Mostrando <span id="num-pedidos-tabela" class="text-slate-800 dark:text-slate-200">0</span> pedidos cadastrados.</div>
+                    <div class="flex gap-4">
+                        <span>Subtotal Caixa: <strong id="total-pago-tabela" class="text-emerald-600 dark:text-emerald-400 text-sm">R$ 0,00</strong></span>
+                        <span>Subtotal A Receber: <strong id="total-pendente-tabela" class="text-amber-600 dark:text-amber-400 text-sm">R$ 0,00</strong></span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div id="aba-conteudo-guias" class="hidden grid grid-cols-1 lg:grid-cols-3 gap-6">
+            <div class="bg-white dark:bg-slate-900 rounded-xl shadow-sm border border-slate-100 dark:border-slate-800 p-6 theme-transition">
+                <div class="flex items-center gap-2 border-b border-slate-100 dark:border-slate-800 pb-4 mb-4">
+                    <i class="fa-solid fa-file-pen text-indigo-600 dark:text-indigo-400 text-lg"></i>
+                    <h2 id="titulo-form-catalogo" class="text-lg font-bold text-slate-800 dark:text-slate-100">Cadastrar Nova Guia</h2>
+                </div>
+
+                <form id="form-catalogo" onsubmit="salvarGuiaCatalogo(event)" class="space-y-4">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase mb-1">Nome da Guia / Orixá</label>
+                        <input type="text" id="nome-item" required class="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg p-2.5 text-sm text-slate-800 dark:text-slate-100 focus:ring-2 focus:ring-indigo-500 focus:outline-none" placeholder="Ex: Caboclo, Oxum, Marinheiro...">
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase mb-1">Categoria de Guia</label>
+                        <select id="categoria-item" class="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg p-2.5 text-sm text-slate-800 dark:text-slate-100 focus:ring-2 focus:ring-indigo-500 focus:outline-none">
+                        </select>
+                    </div>
+
+                    <div class="border-t border-slate-100 dark:border-slate-800 pt-3">
+                        <p class="text-xs font-semibold text-slate-400 dark:text-slate-500 uppercase mb-2">Matriz de Preços (R$)</p>
+                        
+                        <div class="grid grid-cols-2 gap-2 mb-2">
+                            <div>
+                                <label class="block text-[10px] text-slate-500">Sem Firma + Sem Ping.</label>
+                                <input type="number" id="preco-sf-sp" required min="0" step="0.01" value="15.00" class="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg p-2 text-xs text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                            </div>
+                            <div>
+                                <label class="block text-[10px] text-slate-500">Com Firma + Sem Ping.</label>
+                                <input type="number" id="preco-cf-sp" required min="0" step="0.01" value="20.00" class="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg p-2 text-xs text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                            </div>
+                        </div>
+
+                        <div class="grid grid-cols-2 gap-2">
+                            <div>
+                                <label class="block text-[10px] text-slate-500">Sem Firma + Com Ping.</label>
+                                <input type="number" id="preco-sf-cp" required min="0" step="0.01" value="25.00" class="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg p-2 text-xs text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                            </div>
+                            <div>
+                                <label class="block text-[10px] text-slate-500">Com Firma + Com Ping.</label>
+                                <input type="number" id="preco-cf-cp" required min="0" step="0.01" value="30.00" class="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg p-2 text-xs text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="flex gap-2">
+                        <button type="submit" id="btn-catalogo-submit" class="flex-1 bg-indigo-600 hover:bg-indigo-700 text-white font-semibold py-2.5 px-4 rounded-lg text-sm transition shadow-sm">
+                            <i class="fa-solid fa-save mr-1"></i> Salvar no Catálogo
+                        </button>
+                        <button type="button" id="btn-catalogo-cancelar" onclick="cancelarEdicaoCatalogo()" class="hidden bg-slate-200 hover:bg-slate-300 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 font-semibold py-2.5 px-4 rounded-lg text-sm transition">
+                            Cancelar
+                        </button>
+                    </div>
+                </form>
+            </div>
+
+            <div class="lg:col-span-2 bg-white dark:bg-slate-900 rounded-xl shadow-sm border border-slate-100 dark:border-slate-800 p-6 theme-transition">
+                <div class="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-4 mb-4">
+                    <h2 class="text-lg font-bold text-slate-800 dark:text-slate-100 flex items-center gap-2">
+                        <i class="fa-solid fa-gem text-amber-500"></i> Guias Ativas no Catálogo
+                    </h2>
+                    <span id="catalogo-contador" class="text-xs font-semibold text-slate-500 dark:text-slate-400 bg-slate-100 dark:bg-slate-800 px-2.5 py-1 rounded-full">0 cadastrada(s)</span>
+                </div>
+
+                <div id="lista-guias-catalogo" class="grid grid-cols-1 md:grid-cols-2 gap-4 max-h-[500px] overflow-y-auto pr-2">
+                </div>
+            </div>
+        </div>
+
+        <div id="aba-conteudo-categorias" class="hidden grid grid-cols-1 lg:grid-cols-3 gap-6">
+            <div class="bg-white dark:bg-slate-900 rounded-xl shadow-sm border border-slate-100 dark:border-slate-800 p-6 theme-transition">
+                <div class="flex items-center gap-2 border-b border-slate-100 dark:border-slate-800 pb-4 mb-4">
+                    <i class="fa-solid fa-tags text-indigo-600 dark:text-indigo-400 text-lg"></i>
+                    <h2 id="titulo-form-categoria" class="text-lg font-bold text-slate-800 dark:text-slate-100">Criar Nova Categoria</h2>
+                </div>
+
+                <form id="form-nova-categoria" onsubmit="adicionarCategoria(event)" class="space-y-4">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase mb-1">Nome da Categoria</label>
+                        <input type="text" id="nova-categoria-nome" required class="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg p-2.5 text-sm text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-indigo-500" placeholder="Ex: Baianos, Exu, Oxalá...">
+                    </div>
+
+                    <div class="flex gap-2">
+                        <button type="submit" id="btn-categoria-submit" class="flex-1 bg-indigo-600 hover:bg-indigo-700 text-white font-semibold py-2.5 px-4 rounded-lg text-sm transition shadow-sm">
+                            <i class="fa-solid fa-plus mr-1"></i> Adicionar Categoria
+                        </button>
+                        <button type="button" id="btn-categoria-cancelar" onclick="cancelarEdicaoCategoria()" class="hidden bg-slate-200 hover:bg-slate-300 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 font-semibold py-2.5 px-4 rounded-lg text-sm transition">
+                            Cancelar
+                        </button>
+                    </div>
+                </form>
+            </div>
+
+            <div class="lg:col-span-2 bg-white dark:bg-slate-900 rounded-xl shadow-sm border border-slate-100 dark:border-slate-800 p-6 theme-transition">
+                <h2 class="text-lg font-bold text-slate-800 dark:text-slate-100 border-b border-slate-100 dark:border-slate-800 pb-4 mb-4 flex items-center gap-2">
+                    <i class="fa-solid fa-list-ul text-slate-400"></i> Categorias Cadastradas
+                </h2>
+                <div id="lista-categorias-gerenciamento" class="space-y-2 max-h-[500px] overflow-y-auto pr-2">
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- MODAL DE ATUALIZAÇÃO DE PAGAMENTO -->
+    <div id="modal-pagamento" class="fixed inset-0 bg-slate-900/60 flex items-center justify-center p-4 z-50 hidden opacity-0 transition-opacity duration-200">
+        <div class="bg-white dark:bg-slate-900 rounded-xl max-w-sm w-full p-6 shadow-xl border border-slate-100 dark:border-slate-800 transform scale-95 transition-transform duration-200" id="modal-pagamento-box">
+            <div class="flex items-center gap-3 text-indigo-600 dark:text-indigo-400 mb-4 pb-3 border-b border-slate-100 dark:border-slate-800">
+                <i class="fa-solid fa-receipt text-xl"></i>
+                <h3 class="text-base font-bold text-slate-900 dark:text-slate-100">Atualizar Pagamento</h3>
+            </div>
+            
+            <input type="hidden" id="modal-pag-id">
+            
+            <div class="space-y-4">
+                <div>
+                    <span class="text-xs text-slate-400 font-semibold block uppercase">Cliente</span>
+                    <span id="modal-pag-cliente" class="text-sm font-bold text-slate-800 dark:text-slate-100">-</span>
+                </div>
+                
+                <div class="grid grid-cols-2 gap-4">
+                    <div>
+                        <span class="text-xs text-slate-400 font-semibold block uppercase">Valor Total</span>
+                        <span id="modal-pag-total" class="text-sm font-bold text-slate-800 dark:text-slate-100">R$ 0,00</span>
+                    </div>
+                    <div>
+                        <span class="text-xs text-slate-400 font-semibold block uppercase">Saldo Restante</span>
+                        <span id="modal-pag-restante" class="text-sm font-black text-rose-500">R$ 0,00</span>
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase mb-1">Valor Pago Atualmente (R$)</label>
+                    <input type="number" id="modal-pag-input-pago" oninput="calcularModalPagamento()" step="0.01" min="0" class="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg p-2.5 text-sm text-slate-800 dark:text-slate-100 font-bold focus:ring-2 focus:ring-indigo-500 focus:outline-none">
+                </div>
+
+                <div>
+                    <label class="block text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase mb-2">Status Calculado (Clique em Pendente ou Pago para definir rápido)</label>
+                    <div class="flex gap-2">
+                        <button type="button" id="badge-status-pendente" onclick="atalhoDefinirPagamento(0)" class="flex-1 text-center py-2 rounded-lg text-xs font-bold border transition duration-200 cursor-pointer hover:brightness-105 active:scale-95">🔴 Pendente</button>
+                        <span id="badge-status-parcial" class="flex-1 text-center py-2 rounded-lg text-xs font-bold border transition duration-200 select-none">🟡 Parcial</span>
+                        <button type="button" id="badge-status-pago" onclick="atalhoDefinirPagamento('total')" class="flex-1 text-center py-2 rounded-lg text-xs font-bold border transition duration-200 cursor-pointer hover:brightness-105 active:scale-95">🟢 Pago</button>
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase mb-1">Data do Último Pagamento</label>
+                    <input type="date" id="modal-pag-data" class="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg p-2.5 text-sm text-slate-800 dark:text-slate-100 focus:ring-2 focus:ring-indigo-500 focus:outline-none">
+                </div>
+            </div>
+
+            <div class="flex justify-end gap-2 mt-6 pt-4 border-t border-slate-100 dark:border-slate-800">
+                <button onclick="fecharModalPagamento()" class="bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 font-semibold py-2 px-4 rounded-lg text-xs transition">Cancelar</button>
+                <button onclick="salvarPagamentoModal()" class="bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-2 px-5 rounded-lg text-xs transition">Salvar</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL CONFIRMAÇÃO DE EXCLUSÃO -->
+    <div id="modal-confirmacao" class="fixed inset-0 bg-slate-900/60 flex items-center justify-center p-4 z-50 hidden opacity-0 transition-opacity duration-200">
+        <div class="bg-white dark:bg-slate-900 rounded-xl max-w-sm w-full p-6 shadow-xl border border-slate-100 dark:border-slate-800 transform scale-95 transition-transform duration-200" id="modal-confirmacao-box">
+            <div class="flex items-center gap-3 text-amber-500 mb-4">
+                <i class="fa-solid fa-triangle-exclamation text-2xl"></i>
+                <h3 class="text-lg font-bold text-slate-900 dark:text-slate-100" id="modal-titulo">Confirmar Ação?</h3>
+            </div>
+            <p class="text-sm text-slate-500 dark:text-slate-400 mb-6" id="modal-mensagem">Esta ação é irreversível.</p>
+            <div class="flex justify-end gap-2">
+                <button id="modal-cancelar" class="bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 font-semibold py-2 px-4 rounded-lg text-xs transition">Cancelar</button>
+                <button id="modal-confirmar" class="bg-rose-600 hover:bg-rose-700 text-white font-bold py-2 px-4 rounded-lg text-xs transition">Confirmar</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="toast-container" class="fixed bottom-5 right-5 z-50 space-y-2 pointer-events-none"></div>
+
+    <!-- Scripts do Firebase (App e Realtime Database) -->
+    <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-database.js"></script>
+
+    <script>
+        // Suas Credenciais Oficiais Firebase do Livro de Finanças
+        const firebaseConfig = {  
+            apiKey: "AIzaSyAKjavNwXaaNigtooZFaPF7-FyWg7qzGeI",  
+            authDomain: "livro-de-financas.firebaseapp.com",  
+            databaseURL: "https://livro-de-financas-default-rtdb.firebaseio.com",  
+            projectId: "livro-de-financas",  
+            storageBucket: "livro-de-financas.firebasestorage.app",  
+            messagingSenderId: "915101729753",  
+            appId: "1:915101729753:web:64b61b3ff4cae9d8590fc8"
+        };
+        
+        firebase.initializeApp(firebaseConfig);
+        const db = firebase.database();
+
+        // Estados Globais
+        let catalogo = [];
+        let pedidos = [];
+        let categorias = {};
+        let sacolaAtual = [];
+        let filtroAtivo = "Todos";
+        let confirmacaoCallback = null;
+        let idItemEditando = null;
+        let idCategoriaEditando = null;
+        let usandoLocalStorage = false;
+
+        // Gerenciamento de Abas
+        function mudarAba(abaId) {
+            document.getElementById('aba-conteudo-pedidos').classList.add('hidden');
+            document.getElementById('aba-conteudo-guias').classList.add('hidden');
+            document.getElementById('aba-conteudo-categorias').classList.add('hidden');
+            
+            document.querySelectorAll('nav button').forEach(btn => {
+                btn.className = "px-4 py-3 font-bold text-sm border-b-2 border-transparent text-slate-500 hover:text-indigo-600 hover:border-indigo-600 dark:text-slate-400 dark:hover:text-slate-200 flex items-center gap-2 transition-all";
+            });
+
+            document.getElementById('aba-conteudo-' + abaId).classList.remove('hidden');
+            document.getElementById('tab-' + abaId).className = "px-4 py-3 font-bold text-sm border-b-2 border-indigo-600 text-indigo-600 dark:text-indigo-400 flex items-center gap-2 transition-all";
+        }
+
+        // Modo Escuro
+        function alternarTema() {
+            const isDark = document.documentElement.classList.toggle('dark');
+            localStorage.setItem('theme_guias_v4', isDark ? 'dark' : 'light');
+            atualizarIconeTema(isDark);
+            mostrarToast(`Modo ${isDark ? 'escuro' : 'claro'} ativado.`);
+        }
+
+        function atualizarIconeTema(isDark) {
+            const icone = document.getElementById('theme-icon');
+            if (icone) icone.className = isDark ? "fa-solid fa-sun text-amber-400" : "fa-solid fa-moon";
+        }
+
+        function inicializarTema() {
+            const salvo = localStorage.getItem('theme_guias_v4');
+            const prefEscuro = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+            if (salvo === 'dark' || (!salvo && prefEscuro)) {
+                document.documentElement.classList.add('dark');
+                atualizarIconeTema(true);
+            } else {
+                document.documentElement.classList.remove('dark');
+                atualizarIconeTema(false);
+            }
+        }
+
+        // Notificações em Tela (Toasts)
+        function mostrarToast(mensagem, tipo = "sucesso") {
+            const container = document.getElementById('toast-container');
+            if (!container) return;
+            const toast = document.createElement('div');
+            toast.className = `flex items-center gap-2 text-xs px-4 py-3 rounded-xl shadow-lg border text-white font-semibold transition-all duration-300 transform translate-y-2 opacity-0 pointer-events-auto max-w-xs`;
+            
+            if (tipo === "erro") toast.classList.add('bg-rose-600', 'border-rose-700');
+            else if (tipo === "info") toast.classList.add('bg-sky-600', 'border-sky-700');
+            else toast.classList.add('bg-emerald-600', 'border-emerald-700');
+
+            toast.innerHTML = `<span>${mensagem}</span>`;
+            container.appendChild(toast);
+            
+            setTimeout(() => { toast.classList.remove('opacity-0', 'translate-y-2'); }, 50);
+            setTimeout(() => {
+                toast.classList.add('opacity-0', 'translate-y-2');
+                setTimeout(() => { toast.remove(); }, 300);
+            }, 3500);
+        }
+
+        // CRUD CATEGORIAS
+        async function adicionarCategoria(e) {
+            if (e) e.preventDefault();
+            const input = document.getElementById('nova-categoria-nome');
+            const nome = input.value.trim();
+            if (!nome) return;
+
+            const id = idCategoriaEditando || nome.normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/\s+/g, '-').toLowerCase();
+
+            if (usandoLocalStorage) {
+                categorias[id] = nome;
+                salvarLocalESincronizar();
+                limparInterfaceCategoria();
+                finalizarCadastroCategoria();
+            } else {
+                try {
+                    await db.ref('categorias/' + id).set({ id: id, nome: nome });
+                    categorias[id] = nome; 
+                    limparInterfaceCategoria();
+                    finalizarCadastroCategoria();
+                } catch (error) {
+                    console.warn("Sem conexão. Guardado temporariamente:", error);
+                    categorias[id] = nome;
+                    limparInterfaceCategoria();
+                    finalizarCadastroCategoria();
+                }
+            }
+        }
+
+        function limparInterfaceCategoria() {
+            renderizarCategoriasFormulario();
+            renderizarListaCategorias();
+            renderizerSeletorCatalogo();
+        }
+
+        function finalizarCadastroCategoria() {
+            document.getElementById('nova-categoria-nome').value = '';
+            if (idCategoriaEditando) {
+                mostrarToast("Categoria updated!");
+                idCategoriaEditando = null;
+                document.getElementById('titulo-form-categoria').textContent = "Criar Nova Categoria";
+                document.getElementById('btn-categoria-submit').innerHTML = `<i class="fa-solid fa-plus mr-1"></i> Adicionar Categoria`;
+                document.getElementById('btn-categoria-cancelar').classList.add('hidden');
+            } else {
+                mostrarToast("Categoria salva com sucesso!");
+            }
+        }
+
+        function carregarParaEditarCategoria(key) {
+            idCategoriaEditando = key;
+            document.getElementById('nova-categoria-nome').value = categorias[key];
+            document.getElementById('titulo-form-categoria').textContent = "Editar Categoria";
+            document.getElementById('btn-categoria-submit').innerHTML = `<i class="fa-solid fa-pen mr-1"></i> Atualizar Categoria`;
+            document.getElementById('btn-categoria-cancelar').classList.remove('hidden');
+            document.getElementById('nova-categoria-nome').focus();
+        }
+
+        function cancelarEdicaoCategoria() {
+            idCategoriaEditando = null;
+            document.getElementById('nova-categoria-nome').value = '';
+            document.getElementById('titulo-form-categoria').textContent = "Criar Nova Categoria";
+            document.getElementById('btn-categoria-submit').innerHTML = `<i class="fa-solid fa-plus mr-1"></i> Adicionar Categoria`;
+            document.getElementById('btn-categoria-cancelar').classList.add('hidden');
+        }
+
+        async function excluirCategoria(key) {
+            pedirConfirmacao("Excluir Categoria", `Remover a categoria "${categorias[key]}"? As guias vinculadas a ela passarão a exibir 'Outras'.`, async () => {
+                if (usandoLocalStorage) {
+                    delete categorias[key];
+                    salvarLocalESincronizar();
+                    limparInterfaceCategoria();
+                    mostrarToast("Categoria removida.");
+                } else {
+                    try {
+                        await db.ref('categorias/' + key).remove();
+                        delete categorias[key];
+                        limparInterfaceCategoria();
+                        mostrarToast("Categoria deletada da nuvem.");
+                    } catch (err) {
+                        delete categorias[key];
+                        limparInterfaceCategoria();
+                        mostrarToast("Categoria removida localmente.");
+                    }
+                }
+            });
+        }
+
+        function renderizarCategoriasFormulario() {
+            const select = document.getElementById('categoria-item');
+            if (!select) return;
+            select.innerHTML = '';
+            
+            if (Object.keys(categorias).length === 0) {
+                select.innerHTML = `<option value="">Crie uma categoria primeiro...</option>`;
+                return;
+            }
+
+            for (const [key, value] of Object.entries(categorias)) {
+                const opt = document.createElement('option');
+                opt.value = key;
+                opt.textContent = value;
+                select.appendChild(opt);
+            }
+        }
+
+        // Renderização da lista para gerenciamento
+        function renderizarListaCategorias() {
+            const container = document.getElementById('lista-categorias-gerenciamento');
+            if (!container) return;
+            container.innerHTML = '';
+            
+            const contagemMap = {};
+            catalogo.forEach(item => { contagemMap[item.categoria] = (contagemMap[item.categoria] || 0) + 1; });
+
+            if (Object.keys(categorias).length === 0) {
+                container.innerHTML = `<p class="text-xs text-slate-400 text-center py-6">Nenhuma categoria registrada.</p>`;
+                return;
+            }
+
+            for (const [key, value] of Object.entries(categorias)) {
+                const count = contagemMap[key] || 0;
+                const div = document.createElement('div');
+                div.className = "flex items-center justify-between text-xs bg-slate-50 dark:bg-slate-800 p-3 rounded-lg border border-slate-200 dark:border-slate-700 theme-transition";
+                div.innerHTML = `
+                    <div>
+                        <span class="font-bold text-slate-800 dark:text-slate-100 block">${value}</span>
+                        <span class="text-[10px] text-slate-400">${count} guia(s) vinculada(s)</span>
+                    </div>
+                    <div class="flex gap-1">
+                        <button onclick="carregarParaEditarCategoria('${key}')" class="text-indigo-600 dark:text-indigo-400 hover:text-indigo-800 p-1.5 transition">
+                            <i class="fa-solid fa-pen"></i>
+                        </button>
+                        <button onclick="excluirCategoria('${key}')" class="text-rose-500 hover:text-rose-700 p-1.5 transition">
+                            <i class="fa-solid fa-trash"></i>
+                        </button>
+                    </div>`;
+                container.appendChild(div);
+            }
+        }
+
+        // CRUD CATÁLOGO DE GUIAS
+        async function salvarGuiaCatalogo(e) {
+            if (e) e.preventDefault();
+            const categoriaSelect = document.getElementById('categoria-item').value;
+            if (!categoriaSelect) {
+                mostrarToast("Crie e selecione uma categoria válida para associar a guia!", "erro");
+                return;
+            }
+
+            const nome = document.getElementById('nome-item').value.trim();
+            const precoSFSP = parseFloat(document.getElementById('preco-sf-sp').value) || 0;
+            const precoCFSP = parseFloat(document.getElementById('preco-cf-sp').value) || 0;
+            const precoSFCP = parseFloat(document.getElementById('preco-sf-cp').value) || 0;
+            const precoCFCP = parseFloat(document.getElementById('preco-cf-cp').value) || 0;
+            
+            const targetId = idItemEditando || Date.now().toString();
+            const itemData = { id: targetId, nome: nome, categoria: categoriaSelect, precoSFSP: precoSFSP, precoCFSP: precoCFSP, precoSFCP: precoSFCP, precoCFCP: precoCFCP };
+
+            if (usandoLocalStorage) {
+                if (idItemEditando) {
+                    const idx = catalogo.findIndex(i => i.id === idItemEditando);
+                    if (idx !== -1) catalogo[idx] = itemData;
+                } else {
+                    catalogo.push(itemData);
+                }
+                salvarLocalESincronizar();
+                limparInterfaceCatalogo();
+                finalizarSalvarCatalogo();
+            } else {
+                try {
+                    await db.ref('catalogo/' + targetId).set(itemData);
+                    const idx = catalogo.findIndex(i => i.id === targetId);
+                    if (idx !== -1) catalogo[idx] = itemData; else catalogo.push(itemData);
+                    limparInterfaceCatalogo();
+                    finalizarSalvarCatalogo();
+                } catch (error) {
+                    const idx = catalogo.findIndex(i => i.id === targetId);
+                    if (idx !== -1) catalogo[idx] = itemData; else catalogo.push(itemData);
+                    limparInterfaceCatalogo();
+                    finalizarSalvarCatalogo();
+                }
+            }
+        }
+
+        function limparInterfaceCatalogo() {
+            renderizerSeletorCatalogo();
+            renderizarListaCatalogo();
+            calcularTotalAutomatico();
+        }
+
+        function finalizarSalvarCatalogo() {
+            document.getElementById('form-catalogo').reset();
+            if (idItemEditando) {
+                idItemEditando = null;
+                document.getElementById('titulo-form-catalogo').textContent = "Cadastrar Nova Guia";
+                document.getElementById('btn-catalogo-submit').innerHTML = `<i class="fa-solid fa-save mr-1"></i> Salvar no Catálogo`;
+                document.getElementById('btn-catalogo-cancelar').classList.add('hidden');
+                mostrarToast("Guia atualizada!");
+            } else {
+                mostrarToast("Guia salva no catálogo!");
+            }
+        }
+
+        function carregarParaEditarCatalogo(id) {
+            const item = catalogo.find(i => i.id === id);
+            if (!item) return;
+            idItemEditando = id;
+            document.getElementById('nome-item').value = item.nome;
+            document.getElementById('categoria-item').value = item.categoria;
+            document.getElementById('preco-sf-sp').value = item.precoSFSP;
+            document.getElementById('preco-cf-sp').value = item.precoCFSP;
+            document.getElementById('preco-sf-cp').value = item.precoSFCP;
+            document.getElementById('preco-cf-cp').value = item.precoCFCP;
+
+            document.getElementById('titulo-form-catalogo').textContent = "Editar Guia";
+            document.getElementById('btn-catalogo-submit').innerHTML = `<i class="fa-solid fa-pen mr-1"></i> Atualizar Item`;
+            document.getElementById('btn-catalogo-cancelar').classList.remove('hidden');
+            mudarAba('guias');
+            document.getElementById('nome-item').focus();
+        }
+
+        function renderizerSeletorCatalogo() {
+            const select = document.getElementById('select-guia');
+            if (!select) return;
+            select.innerHTML = '';
+            if (catalogo.length === 0) {
+                select.innerHTML = `<option value="">Nenhuma guia cadastrada</option>`;
+                return;
+            }
+
+            const grupos = {};
+            catalogo.forEach(item => {
+                const catNome = categorias[item.categoria] || 'Outras';
+                if (!grupos[catNome]) {
+                    grupos[catNome] = [];
+                }
+                grupos[catNome].push(item);
+            });
+
+            for (const [nomeCategoria, itensGuia] of Object.entries(grupos)) {
+                const optGroup = document.createElement('optgroup');
+                optGroup.label = nomeCategoria.toUpperCase();
+
+                itensGuia.forEach(item => {
+                    const opt = document.createElement('option');
+                    opt.value = item.id;
+                    opt.textContent = item.nome;
+                    optGroup.appendChild(opt);
+                });
+
+                select.appendChild(optGroup);
+            }
+            selecionarGuiaCatalogo();
+        }
+
+        function cancelarEdicaoCatalogo() {
+            idItemEditando = null;
+            document.getElementById('form-catalogo').reset();
+            document.getElementById('titulo-form-catalogo').textContent = "Cadastrar Nova Guia";
+            document.getElementById('btn-catalogo-submit').innerHTML = `<i class="fa-solid fa-save mr-1"></i> Salvar no Catálogo`;
+            document.getElementById('btn-catalogo-cancelar').classList.add('hidden');
+        }
+
+        async function excluirGuiaCatalogo(id) {
+            const item = catalogo.find(i => i.id === id);
+            if (!item) return;
+            pedirConfirmacao("Excluir Guia", `Tem certeza que deseja remover "${item.nome}" do catálogo?`, async () => {
+                if (usandoLocalStorage) {
+                    catalogo = catalogo.filter(i => i.id !== id);
+                    salvarLocalESincronizar();
+                    limparInterfaceCatalogo();
+                    mostrarToast("Guia excluída.", "erro");
+                } else {
+                    try {
+                        await db.ref('catalogo/' + id).remove();
+                        catalogo = catalogo.filter(i => i.id !== id);
+                        limparInterfaceCatalogo();
+                        mostrarToast("Guia removida da nuvem.", "erro");
+                    } catch (error) {
+                        catalogo = catalogo.filter(i => i.id !== id);
+                        limparInterfaceCatalogo();
+                        mostrarToast("Guia removida localmente.", "erro");
+                    }
+                }
+            });
+        }
+
+        function renderizarListaCatalogo() {
+            const container = document.getElementById('lista-guias-catalogo');
+            const contador = document.getElementById('catalogo-contador');
+            if (!container) return;
+            container.innerHTML = '';
+            
+            if (contador) contador.textContent = `${catalogo.length} item(ns)`;
+            if (catalogo.length === 0) {
+                container.innerHTML = `<p class="text-xs text-slate-400 text-center py-8 col-span-2">Seu catálogo está vazio. Cadastre sua primeira guia ao lado!</p>`;
+                return;
+            }
+
+            catalogo.forEach(item => {
+                const descCat = categorias[item.categoria] || "Outras";
+                const div = document.createElement('div');
+                div.className = "bg-slate-50 dark:bg-slate-800 p-4 rounded-xl border border-slate-100 dark:border-slate-800 flex flex-col justify-between space-y-4 theme-transition";
+                div.innerHTML = `
+                    <div>
+                        <div class="flex justify-between items-start">
+                            <h3 class="font-bold text-slate-800 dark:text-slate-100 leading-tight">${item.nome}</h3>
+                            <span class="inline-block bg-indigo-50 dark:bg-indigo-950/40 text-[10px] font-bold text-indigo-600 dark:text-indigo-400 px-2 py-0.5 rounded-full">${descCat}</span>
+                        </div>
+                        <div class="grid grid-cols-2 gap-2 mt-3 pt-3 border-t border-dashed border-slate-200 dark:border-slate-700 text-[11px] text-slate-500">
+                            <div>SF/SP: <strong>R$ ${item.precoSFSP.toFixed(2)}</strong></div>
+                            <div>CF/SP: <strong>R$ ${item.precoCFSP.toFixed(2)}</strong></div>
+                            <div>SF/CP: <strong>R$ ${item.precoSFCP.toFixed(2)}</strong></div>
+                            <div>CF/CP: <strong>R$ ${item.precoCFCP.toFixed(2)}</strong></div>
+                        </div>
+                    </div>
+                    <div class="flex justify-end gap-1 pt-2 border-t border-slate-100 dark:border-slate-800">
+                        <button onclick="carregarParaEditarCatalogo('${item.id}')" class="bg-indigo-50 hover:bg-indigo-100 dark:bg-indigo-950/40 text-indigo-600 dark:text-indigo-400 text-xs px-2.5 py-1.5 rounded-lg font-semibold transition">Editar</button>
+                        <button onclick="excluirGuiaCatalogo('${item.id}')" class="bg-rose-50 hover:bg-rose-100 dark:bg-rose-950/40 text-rose-600 dark:text-rose-400 text-xs px-2.5 py-1.5 rounded-lg font-semibold transition">Excluir</button>
+                    </div>`;
+                container.appendChild(div);
+            });
+        }
+
+        // MONTAGEM DE SACOLA E PEDIDOS
+        function selecionarGuiaCatalogo() {
+            calcularTotalAutomatico();
+        }
+
+        function calcularTotalAutomatico() {
+            const selectId = document.getElementById('select-guia').value;
+            const item = catalogo.find(i => i.id === selectId);
+            if (!item) {
+                document.getElementById('label-preco-base').textContent = 'R$ 0,00';
+                document.getElementById('valor-item-exibido').textContent = 'R$ 0,00';
+                return;
+            }
+
+            const comFirma = document.getElementById('com-firma').value === "com";
+            const comPingente = document.getElementById('com-pingente').value === "com";
+            const quantidade = parseInt(document.getElementById('quantidade').value) || 1;
+            const adicional = parseFloat(document.getElementById('adicional').value) || 0;
+
+            let precoBase = 0;
+            if (!comFirma && !comPingente) precoBase = item.precoSFSP;
+            else if (comFirma && !comPingente) precoBase = item.precoCFSP;
+            else if (!comFirma && comPingente) precoBase = item.precoSFCP;
+            else if (comFirma && comPingente) precoBase = item.precoCFCP;
+
+            document.getElementById('label-preco-base').textContent = `R$ ${precoBase.toFixed(2)}`;
+            const totalItem = (precoBase + adicional) * quantidade;
+            document.getElementById('valor-item-exibido').textContent = `R$ ${totalItem.toFixed(2)}`;
+            recalcularSacolaTotalGeral();
+        }
+
+        function adicionarItemNaSacola() {
+            const idItem = document.getElementById('select-guia').value;
+            const item = catalogo.find(i => i.id === idItem);
+            if (!item) return;
+
+            const comFirma = document.getElementById('com-firma').value;
+            const comPingente = document.getElementById('com-pingente').value;
+            const fios = parseInt(document.getElementById('fios').value) || 1;
+            const quantidade = parseInt(document.getElementById('quantidade').value) || 1;
+            const adicional = parseFloat(document.getElementById('adicional').value) || 0;
+            const especificacao = document.getElementById('especificacao').value.trim() || 'Nenhuma';
+            
+            const isFirma = comFirma === "com";
+            const isPingente = comPingente === "com";
+
+            let precoBase = 0;
+            if (!isFirma && !isPingente) precoBase = item.precoSFSP;
+            else if (isFirma && !isPingente) precoBase = item.precoCFSP;
+            else if (!isFirma && isPingente) precoBase = item.precoSFCP;
+            else if (isFirma && isPingente) precoBase = item.precoCFCP;
+
+            const totalItem = (precoBase + adicional) * quantidade;
+            const novoItemSacola = {
+                idProvisorio: Date.now() + Math.random(),
+                guiaNome: item.nome,
+                comFirma: isFirma ? "Sim" : "Não",
+                comPingente: isPingente ? "Sim" : "Não",
+                fios: fios,
+                quantidade: quantidade,
+                adicional: adicional,
+                especificacao: especificacao,
+                totalItem: totalItem
+            };
+
+            sacolaAtual.push(novoItemSacola);
+            renderizarSacolaAtual();
+            document.getElementById('especificacao').value = '';
+            document.getElementById('adicional').value = '0.00';
+            calcularTotalAutomatico();
+            mostrarToast("Item posto na sacola.");
+        }
+
+        function removerItemSacola(idProv) {
+            sacolaAtual = sacolaAtual.filter(i => i.idProvisorio !== idProv);
+            renderizarSacolaAtual();
+            mostrarToast("Item removido.", "erro");
+        }
+
+        function renderizarSacolaAtual() {
+            const container = document.getElementById('sacola-itens-lista');
+            const contador = document.getElementById('sacola-contador');
+            if (!container) return;
+            container.innerHTML = '';
+            
+            if (contador) contador.textContent = `${sacolaAtual.length} item(ns)`;
+
+            if (sacolaAtual.length === 0) {
+                container.innerHTML = `<p class="text-xs text-slate-400 italic text-center py-8">Sacola vazia para este cliente.</p>`;
+                document.getElementById('valor-total-exibido').textContent = "R$ 0,00";
+                return;
+            }
+
+            let subtotal = 0;
+            sacolaAtual.forEach(item => {
+                subtotal += item.totalItem;
+                const div = document.createElement('div');
+                div.className = "p-3 bg-slate-50 dark:bg-slate-800/60 rounded-xl border border-slate-100 dark:border-slate-800 relative group theme-transition text-xs";
+                div.innerHTML = `
+                    <div class="flex justify-between font-bold text-slate-800 dark:text-slate-200">
+                        <span>${item.guiaNome} (x${item.quantidade})</span>
+                        <span class="text-indigo-600 dark:text-indigo-400">R$ ${item.totalItem.toFixed(2)}</span>
+                    </div>
+                    <p class="text-[10px] text-slate-400 mt-0.5">Fios: ${item.fios} | Firma: ${item.comFirma} | Pingente: ${item.comPingente}</p>
+                    <p class="text-[10px] text-slate-500 italic mt-0.5 border-t border-dashed border-slate-200 dark:border-slate-700/60 pt-0.5">Obs: ${item.especificacao}</p>
+                    <button onclick="removerItemSacola(${item.idProvisorio})" class="absolute top-2 right-2 text-rose-500 opacity-0 group-hover:opacity-100 transition p-1 text-[11px]"><i class="fa-solid fa-trash"></i></button>
+                `;
+                container.appendChild(div);
+            });
+            document.getElementById('valor-total-exibido').textContent = `R$ ${subtotal.toFixed(2)}`;
+        }
+
+        function recalcularSacolaTotalGeral() {
+            if (sacolaAtual.length === 0) return;
+            const sub = sacolaAtual.reduce((a, b) => a + b.totalItem, 0);
+            document.getElementById('valor-total-exibido').textContent = `R$ ${sub.toFixed(2)}`;
+        }
+
+        // FLUXO DE PAGAMENTO E FECHAMENTO DO PEDIDO
+        async function finalizarPedido(e) {
+            if (e) e.preventDefault();
+            const cliente = document.getElementById('cliente').value.trim();
+            const publico = document.getElementById('publico').value;
+            
+            const valorPagoInicial = parseFloat(document.getElementById('valor-pago-inicial').value) || 0;
+            const dataPagamento = document.getElementById('data-pagamento-inicial').value || new Date().toISOString().split('T')[0];
+
+            if (!cliente) { mostrarToast("Preencha o nome do cliente!", "erro"); return; }
+            if (sacolaAtual.length === 0) { mostrarToast("Adicione guias na sacola antes!", "erro"); return; }
+
+            const totalPedido = sacolaAtual.reduce((acc, item) => acc + item.totalItem, 0);
+            
+            let status = 'Pendente';
+            if (valorPagoInicial >= totalPedido) status = 'Pago';
+            else if (valorPagoInicial > 0) status = 'Parcial';
+
+            const valorRestante = Math.max(0, totalPedido - valorPagoInicial);
+            const targetId = Date.now().toString();
+
+            const novoPedido = { 
+                id: targetId, 
+                cliente: cliente, 
+                publico: publico, 
+                status: status, 
+                dataPagamento: dataPagamento, 
+                itens: [...sacolaAtual], 
+                total: totalPedido,
+                valorPago: valorPagoInicial,
+                valorRestante: valorRestante
+            };
+
+            if (usandoLocalStorage) {
+                pedidos.unshift(novoPedido);
+                salvarLocalESincronizar();
+                limparFormularioDePedido();
+                mostrarToast("Pedido gravado localmente!");
+            } else {
+                try {
+                    await db.ref('pedidos/' + targetId).set(novoPedido);
+                    limparFormularioDePedido();
+                    mostrarToast("Pedido gravado na nuvem!");
+                } catch (error) {
+                    pedidos.unshift(novoPedido);
+                    salvarLocalESincronizar();
+                    limparFormularioDePedido();
+                    mostrarToast("Pedido salvo em cache offline.", "info");
+                }
+            }
+        }
+
+        function limparFormularioDePedido() {
+            sacolaAtual = [];
+            renderizarSacolaAtual();
+            
+            document.getElementById('cliente').value = '';
+            document.getElementById('valor-pago-inicial').value = '0.00';
+            document.getElementById('data-pagamento-inicial').value = '';
+            document.getElementById('especificacao').value = ''; 
+            document.getElementById('adicional').value = '0.00';
+            document.getElementById('quantidade').value = '1';
+            document.getElementById('fios').value = '1';
+            
+            calcularTotalAutomatico();
+            renderizarPedidos();
+        }
+
+        function filtrarPedidos(status) {
+            filtroAtivo = status;
+            document.querySelectorAll('.filtro-btn').forEach(btn => {
+                btn.className = "filtro-btn bg-slate-50 text-slate-600 dark:bg-slate-800 dark:text-slate-300 font-semibold py-1.5 px-3 rounded-lg text-xs transition";
+            });
+            event.currentTarget.className = "filtro-btn bg-indigo-50 dark:bg-indigo-950/50 text-indigo-700 dark:text-indigo-300 border border-indigo-100 dark:border-indigo-900/60 font-semibold py-1.5 px-3 rounded-lg text-xs transition";
+            renderizarPedidos();
+        }
+
+        // MODAL DE ATUALIZAÇÃO DE PAGAMENTOS PARCIAIS
+        function abrirModalPagamento(id) {
+            const pedido = pedidos.find(p => p.id === id);
+            if (!pedido) return;
+
+            document.getElementById('modal-pag-id').value = pedido.id;
+            document.getElementById('modal-pag-cliente').textContent = pedido.cliente;
+            document.getElementById('modal-pag-total').textContent = `R$ ${pedido.total.toFixed(2)}`;
+            document.getElementById('modal-pag-input-pago').value = pedido.valorPago.toFixed(2);
+            document.getElementById('modal-pag-data').value = (pedido.dataPagamento && pedido.dataPagamento !== '-') ? pedido.dataPagamento : new Date().toISOString().split('T')[0];
+
+            calcularModalPagamento(pedido.total);
+
+            const modal = document.getElementById('modal-pagamento');
+            const box = document.getElementById('modal-pagamento-box');
+            modal.classList.remove('hidden');
+            setTimeout(() => { modal.classList.remove('opacity-0'); box.classList.remove('scale-95'); }, 10);
+        }
+
+        function fecharModalPagamento() {
+            const modal = document.getElementById('modal-pagamento');
+            const box = document.getElementById('modal-pagamento-box');
+            modal.classList.add('opacity-0');
+            box.classList.add('scale-95');
+            setTimeout(() => { modal.classList.add('hidden'); }, 200);
+        }
+
+        // ATALHO PARA SELECIONAR RAPIDAMENTE STATUS DO PAGAMENTO NO MODAL
+        function atalhoDefinirPagamento(tipo) {
+            const totalTxt = document.getElementById('modal-pag-total').textContent.replace('R$ ', '');
+            const total = parseFloat(totalTxt) || 0;
+            
+            if (tipo === 'total') {
+                document.getElementById('modal-pag-input-pago').value = total.toFixed(2);
+            } else {
+                document.getElementById('modal-pag-input-pago').value = (0).toFixed(2);
+            }
+            calcularModalPagamento(total);
+        }
+
+        function calcularModalPagamento(totalForcado = null) {
+            let total = 0;
+            if (totalForcado !== null) {
+                total = totalForcado;
+            } else {
+                const totalTxt = document.getElementById('modal-pag-total').textContent.replace('R$ ', '');
+                total = parseFloat(totalTxt) || 0;
+            }
+
+            const valorPago = parseFloat(document.getElementById('modal-pag-input-pago').value) || 0;
+            const restante = Math.max(0, total - valorPago);
+            
+            document.getElementById('modal-pag-restante').textContent = `R$ ${restante.toFixed(2)}`;
+
+            const bPendente = document.getElementById('badge-status-pendente');
+            const bParcial = document.getElementById('badge-status-parcial');
+            const bPago = document.getElementById('badge-status-pago');
+
+            // Reset classes (Desativados)
+            bPendente.className = "flex-1 text-center py-2 rounded-lg text-xs font-bold border border-slate-200 text-slate-400 dark:border-slate-800 cursor-pointer hover:bg-slate-100 dark:hover:bg-slate-800/50 transition";
+            bParcial.className = "flex-1 text-center py-2 rounded-lg text-xs font-bold border border-slate-200 text-slate-400 dark:border-slate-800 select-none";
+            bPago.className = "flex-1 text-center py-2 rounded-lg text-xs font-bold border border-slate-200 text-slate-400 dark:border-slate-800 cursor-pointer hover:bg-slate-100 dark:hover:bg-slate-800/50 transition";
+
+            if (valorPago === 0) {
+                bPendente.className = "flex-1 text-center py-2 rounded-lg text-xs font-black border bg-rose-50 border-rose-300 text-rose-700 dark:bg-rose-950/40 dark:text-rose-400 dark:border-rose-900 cursor-pointer hover:brightness-105 active:scale-95";
+            } else if (valorPago > 0 && restante > 0) {
+                bParcial.className = "flex-1 text-center py-2 rounded-lg text-xs font-black border bg-amber-50 border-amber-300 text-amber-700 dark:bg-amber-950/40 dark:text-amber-400 dark:border-amber-900 select-none";
+            } else if (valorPago >= total) {
+                bPago.className = "flex-1 text-center py-2 rounded-lg text-xs font-black border bg-emerald-50 border-emerald-300 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-400 dark:border-emerald-900 cursor-pointer hover:brightness-105 active:scale-95";
+            }
+        }
+
+        async function salvarPagamentoModal() {
+            const id = document.getElementById('modal-pag-id').value;
+            const pedido = pedidos.find(p => p.id === id);
+            if (!pedido) return;
+
+            const novoPago = parseFloat(document.getElementById('modal-pag-input-pago').value) || 0;
+            const novaData = document.getElementById('modal-pag-data').value || '-';
+            const restante = Math.max(0, pedido.total - novoPago);
+
+            let status = 'Pendente';
+            if (novoPago >= pedido.total) status = 'Pago';
+            else if (novoPago > 0) status = 'Parcial';
+
+            const updates = {
+                status: status,
+                valorPago: novoPago,
+                valorRestante: restante,
+                dataPagamento: novaData
+            };
+
+            if (usandoLocalStorage) {
+                Object.assign(pedido, updates);
+                salvarLocalESincronizar();
+                renderizarPedidos();
+                fecharModalPagamento(); 
+                mostrarToast("Pagamento atualizado!");
+            } else {
+                try {
+                    await db.ref('pedidos/' + id).update(updates);
+                    Object.assign(pedido, updates);
+                    renderizarPedidos();
+                    fecharModalPagamento(); 
+                    mostrarToast("Pagamento atualizado!");
+                } catch (err) {
+                    Object.assign(pedido, updates);
+                    renderizarPedidos();
+                    fecharModalPagamento(); 
+                }
+            }
+        }
+
+        function renderizarPedidos() {
+            const corpo = document.getElementById('corpo-pedidos');
+            if (!corpo) return;
+            corpo.innerHTML = '';
+
+            let filtered = pedidos;
+            if (filtroAtivo !== "Todos") filtered = pedidos.filter(p => p.status === filtroAtivo);
+
+            let totalCaixa = 0;
+            let totalA_Receber = 0;
+            let totalPedidoGeral = 0;
+
+            pedidos.forEach(p => {
+                const pago = p.valorPago !== undefined ? p.valorPago : (p.status === 'Pago' ? p.total : 0);
+                const restante = p.valorRestante !== undefined ? p.valorRestante : (p.status === 'Pago' ? 0 : p.total);
+                
+                totalCaixa += pago;
+                totalA_Receber += restante;
+                totalPedidoGeral += p.total;
+            });
+
+            document.getElementById('card-total-pedidos').textContent = pedidos.length;
+            document.getElementById('card-valor-caixa').textContent = `R$ ${totalCaixa.toFixed(2)}`;
+            document.getElementById('card-valor-pendente').textContent = `R$ ${totalA_Receber.toFixed(2)}`;
+            document.getElementById('card-valor-total').textContent = `R$ ${totalPedidoGeral.toFixed(2)}`;
+
+            if (filtered.length === 0) {
+                corpo.innerHTML = `<tr><td colspan="8" class="p-8 text-center text-xs text-slate-400 italic">Nenhum pedido registrado para exibição.</td></tr>`;
+                document.getElementById('num-pedidos-tabela').textContent = '0';
+                document.getElementById('total-pago-tabela').textContent = 'R$ 0,00';
+                document.getElementById('total-pendente-tabela').textContent = 'R$ 0,00';
+                return;
+            }
+
+            filtered.forEach(p => {
+                let htmlItens = '<div class="space-y-1">';
+                if (p.itens) {
+                    p.itens.forEach(item => {
+                        htmlItens += `
+                        <div class="text-xs text-slate-700 dark:text-slate-300 bg-slate-50 dark:bg-slate-800/40 p-1.5 rounded border border-slate-100 dark:border-slate-800/60">
+                            <strong>${item.guiaNome}</strong> (x${item.quantidade}) - Fios: ${item.fios} | Firma: ${item.comFirma} | Ping.: ${item.comPingente}
+                            <span class="block text-[10px] text-slate-400 italic mt-0.5">Obs: ${item.especificacao}</span>
+                        </div>`;
+                    });
+                }
+                htmlItens += '</div>';
+
+                const pagoVal = p.valorPago !== undefined ? p.valorPago : (p.status === 'Pago' ? p.total : 0);
+                const faltaVal = p.valorRestante !== undefined ? p.valorRestante : (p.status === 'Pago' ? 0 : p.total);
+
+                let badgeColor = '';
+                if (p.status === 'Pago') {
+                    badgeColor = 'bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950/20 dark:text-emerald-400 dark:border-emerald-900/60';
+                } else if (p.status === 'Parcial') {
+                    badgeColor = 'bg-amber-50 text-amber-700 border-amber-200 dark:bg-amber-950/20 dark:text-amber-400 dark:border-amber-900/60';
+                } else {
+                    badgeColor = 'bg-rose-50 text-rose-700 border-rose-200 dark:bg-rose-950/20 dark:text-rose-400 dark:border-rose-900/60';
+                }
+
+                const tr = document.createElement('tr');
+                tr.className = "hover:bg-slate-50 dark:hover:bg-slate-800/40 transition border-b border-slate-100 dark:border-slate-800";
+                tr.innerHTML = `
+                    <td class="p-4 align-top">
+                        <span class="font-bold text-slate-900 dark:text-slate-100 block text-sm">${p.cliente}</span>
+                        <span class="inline-block bg-slate-100 dark:bg-slate-800 text-[10px] font-bold text-slate-500 dark:text-slate-400 px-2 py-0.5 rounded-full mt-1">${p.publico}</span>
+                    </td>
+                    <td class="p-4 align-top">${htmlItens}</td>
+                    <td class="p-4 text-center align-top font-semibold">
+                        <button onclick="abrirModalPagamento('${p.id}')" class="px-2.5 py-1 rounded-full text-xs font-bold leading-5 transition duration-150 hover:opacity-80 cursor-pointer border ${badgeColor}">
+                            ${p.status} <i class="fa-solid fa-pen text-[9px] opacity-70 ml-1"></i>
+                        </button>
+                    </td>
+                    <td class="p-4 text-center align-top text-xs">${p.dataPagamento}</td>
+                    <td class="p-4 text-right align-top font-bold text-slate-900 dark:text-slate-100 text-sm">R$ ${p.total.toFixed(2)}</td>
+                    <td class="p-4 text-right align-top font-bold text-emerald-600 dark:text-emerald-400 text-sm">R$ ${pagoVal.toFixed(2)}</td>
+                    <td class="p-4 text-right align-top font-bold text-amber-600 dark:text-amber-400 text-sm">R$ ${faltaVal.toFixed(2)}</td>
+                    <td class="p-4 text-center align-top no-print">
+                        <button onclick="excluirPedido('${p.id}')" class="text-rose-500 hover:text-rose-700 p-1 transition">
+                            <i class="fa-solid fa-trash-can"></i>
+                        </button>
+                    </td>`;
+                corpo.appendChild(tr);
+            });
+
+            document.getElementById('num-pedidos-tabela').textContent = filtered.length;
+            document.getElementById('total-pago-tabela').textContent = `R$ ${totalCaixa.toFixed(2)}`;
+            document.getElementById('total-pendente-tabela').textContent = `R$ ${totalA_Receber.toFixed(2)}`;
+        }
+
+        async function excluirPedido(id) {
+            pedirConfirmacao("Excluir Pedido", "Remover este histórico permanentemente?", async () => {
+                if (usandoLocalStorage) {
+                    pedidos = pedidos.filter(p => p.id !== id);
+                    salvarLocalESincronizar();
+                    renderizarPedidos();
+                    mostrarToast("Pedido removido.");
+                } else {
+                    try {
+                        await db.ref('pedidos/' + id).remove();
+                        pedidos = pedidos.filter(p => p.id !== id);
+                        renderizarPedidos();
+                        mostrarToast("Pedido removido da nuvem.");
+                    } catch (err) {
+                        pedidos = pedidos.filter(p => p.id !== id);
+                        renderizarPedidos();
+                    }
+                }
+            });
+        }
+
+        function exportarExcel() {
+            if (pedidos.length === 0) { mostrarToast("Não há dados para exportar.", "erro"); return; }
+            let csv = '\uFEFF';
+            csv += 'CLIENTE;PÚBLICO;ITEM;ESPECIFICAÇÃO;COM FIRMA;COM PINGENTE;FIOS;QUANTIDADE;ADICIONAL;TOTAL ITEM;STATUS;DATA_PAGAMENTO;VALOR TOTAL;VALOR PAGO;VALOR RESTANTE\n';
+            pedidos.forEach(p => {
+                const pago = p.valorPago !== undefined ? p.valorPago : (p.status === 'Pago' ? p.total : 0);
+                const restante = p.valorRestante !== undefined ? p.valorRestante : (p.status === 'Pago' ? 0 : p.total);
+                if (p.itens) {
+                    p.itens.forEach(item => {
+                        csv += `"${p.cliente}";"${p.publico}";"${item.guiaNome}";"${item.especificacao}";"${item.comFirma}";"${item.comPingente}";"${item.fios}";"${item.quantidade}";"R$ ${parseFloat(item.adicional).toFixed(2)}";"R$ ${parseFloat(item.totalItem).toFixed(2)}";"${p.status}";"${p.dataPagamento}";"R$ ${parseFloat(p.total).toFixed(2)}";"R$ ${parseFloat(pago).toFixed(2)}";"R$ ${parseFloat(restante).toFixed(2)}"\n`;
+                    });
+                }
+            });
+            const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+            const link = document.createElement("a");
+            link.href = URL.createObjectURL(blob);
+            link.setAttribute("download", `Relatorio_Atelie_Guias.csv`);
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+        }
+
+        function confirmarLimparTudo() {
+            pedirConfirmacao("Limpar Tudo?", "Isso esvaziará seu cache local. Suas informações gravadas na nuvem permanecerão no painel Firebase.", async () => {
+                localStorage.clear();
+                categorias = {}; catalogo = []; pedidos = [];
+                limparTelasERenderizarTudo();
+                mostrarToast("Cache local redefinido.");
+            });
+        }
+
+        function salvarLocalESincronizar() {
+            localStorage.setItem('categorias_guias_v4', JSON.stringify(categorias));
+            localStorage.setItem('catalogo_guias_v4', JSON.stringify(catalogo));
+            localStorage.setItem('pedidos_guias_v4', JSON.stringify(pedidos));
+        }
+
+        function ativarFallbackLocalStorage() {
+            usandoLocalStorage = true;
+            atualizarBadgeConexao('offline');
+            categorias = JSON.parse(localStorage.getItem('categorias_guias_v4')) || {};
+            catalogo = JSON.parse(localStorage.getItem('catalogo_guias_v4')) || [];
+            pedidos = JSON.parse(localStorage.getItem('pedidos_guias_v4')) || [];
+            pedidos.sort((a, b) => b.id - a.id);
+            limparTelasERenderizarTudo();
+        }
+
+        function atualizarBadgeConexao(status) {
+            const badge = document.getElementById('connection-badge');
+            if (badge) {
+                if (status === 'online') {
+                    badge.className = "inline-flex items-center gap-1 text-[10px] bg-emerald-500/10 text-emerald-400 px-2 py-0.5 rounded-full font-semibold border border-emerald-500/20";
+                    badge.innerHTML = `<i class="fa-solid fa-circle text-[8px] animate-pulse"></i> Conectado ao Firebase`;
+                } else {
+                    badge.className = "inline-flex items-center gap-1 text-[10px] bg-rose-500/10 text-rose-400 px-2 py-0.5 rounded-full font-semibold border border-rose-500/20";
+                    badge.innerHTML = `<i class="fa-solid fa-wifi text-[9px]"></i> Modo Offline`;
+                }
+            }
+        }
+
+        function limparTelasERenderizarTudo() {
+            renderizarCategoriasFormulario();
+            renderizarListaCategorias();
+            renderizerSeletorCatalogo();
+            renderizarListaCatalogo();
+            renderizarPedidos();
+        }
+
+        // LEITURA DOS DADOS EM TEMPO REAL NO FIREBASE REALTIME DATABASE
+        function verificarEAlimentarDadosIniciais() {
+            return new Promise((resolve, reject) => {
+                const timeout = setTimeout(() => {
+                    reject(new Error("Timeout ao conectar ao Firebase."));
+                }, 4000);
+
+                let primeiraCarga = true;
+
+                db.ref('.info/connected').on('value', (snap) => {
+                    if (snap.val() === true) {
+                        atualizarBadgeConexao('online');
+                        usandoLocalStorage = false;
+                    } else {
+                        console.log("Firebase desconectado ou reconectando...");
+                    }
+                });
+
+                // Categorias
+                db.ref('categorias').on('value', (snapshot) => {
+                    clearTimeout(timeout);
+                    categorias = {};
+                    snapshot.forEach(childSnapshot => {
+                        const value = childSnapshot.val();
+                        categorias[value.id] = value.nome;
+                    });
+                    renderizarCategoriasFormulario();
+                    renderizarListaCategorias();
+                    renderizerSeletorCatalogo();
+                    
+                    if (primeiraCarga) {
+                        primeiraCarga = false;
+                        resolve();
+                    }
+                }, (err) => {
+                    reject(err);
+                });
+
+                // Catálogo
+                db.ref('catalogo').on('value', (snapshot) => {
+                    catalogo = [];
+                    snapshot.forEach(childSnapshot => {
+                        catalogo.push(childSnapshot.val());
+                    });
+                    renderizerSeletorCatalogo();
+                    renderizarListaCatalogo();
+                });
+
+                // Pedidos
+                db.ref('pedidos').on('value', (snapshot) => {
+                    pedidos = [];
+                    snapshot.forEach(childSnapshot => {
+                        pedidos.push(childSnapshot.val());
+                    });
+                    pedidos.sort((a, b) => b.id - a.id);
+                    renderizarPedidos();
+                });
+            });
+        }
+
+        function pedirConfirmacao(titulo, mensagem, callback) {
+            const modal = document.getElementById('modal-confirmacao');
+            const box = document.getElementById('modal-confirmacao-box');
+            if (!modal || !box) return;
+            document.getElementById('modal-titulo').textContent = titulo;
+            document.getElementById('modal-mensagem').textContent = mensagem;
+            modal.classList.remove('hidden');
+            setTimeout(() => { modal.classList.remove('opacity-0'); box.classList.remove('scale-95'); }, 10);
+            confirmacaoCallback = callback;
+        }
+
+        function fecharModalConfirmacao() {
+            const modal = document.getElementById('modal-confirmacao');
+            const box = document.getElementById('modal-confirmacao-box');
+            if (!modal || !box) return;
+            modal.classList.add('opacity-0');
+            box.classList.add('scale-95');
+            setTimeout(() => { modal.classList.add('hidden'); }, 200);
+        }
+
+        // Exportação Global de funções
+        window.mudarAba = mudarAba;
+        window.alternarTema = alternarTema;
+        window.adicionarCategoria = adicionarCategoria;
+        window.carregarParaEditarCategoria = carregarParaEditarCategoria;
+        window.excluirCategoria = excluirCategoria;
+        window.cancelarEdicaoCategoria = cancelarEdicaoCategoria;
+        
+        window.salvarGuiaCatalogo = salvarGuiaCatalogo;
+        window.carregarParaEditarCatalogo = carregarParaEditarCatalogo;
+        window.cancelarEdicaoCatalogo = cancelarEdicaoCatalogo;
+        window.excluirGuiaCatalogo = excluirGuiaCatalogo;
+        window.selecionarGuiaCatalogo = selecionarGuiaCatalogo;
+        
+        window.calcularTotalAutomatico = calcularTotalAutomatico;
+        window.adicionarItemNaSacola = adicionarItemNaSacola;
+        window.removerItemSacola = removerItemSacola;
+        window.finalizarPedido = finalizarPedido;
+        window.filtrarPedidos = filtrarPedidos;
+        window.excluirPedido = excluirPedido;
+        window.abrirModalPagamento = abrirModalPagamento;
+        window.fecharModalPagamento = fecharModalPagamento;
+        window.calcularModalPagamento = calcularModalPagamento;
+        window.atalhoDefinirPagamento = atalhoDefinirPagamento;
+        window.salvarPagamentoModal = salvarPagamentoModal;
+        
+        window.exportarExcel = exportarExcel;
+        window.confirmarLimparTudo = confirmarLimparTudo;
+
+        document.getElementById('modal-cancelar').addEventListener('click', fecharModalConfirmacao);
+        document.getElementById('modal-confirmar').addEventListener('click', () => {
+            if (confirmacaoCallback) confirmacaoCallback();
+            fecharModalConfirmacao();
+        });
+
+        async function bootstrap() {
+            inicializarTema();
+            try {
+                await verificarEAlimentarDadosIniciais();
+            } catch (dbError) {
+                console.warn("Falha de conexão inicial com Firebase:", dbError);
+                ativarFallbackLocalStorage();
+            }
+        }
+
+        bootstrap();
+    </script>
+</body>
+</html>
