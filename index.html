@@ -457,7 +457,7 @@
     <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-database.js"></script>
 
     <script>
-        // Suas Credenciais Oficiais Firebase do Livro de Finanças
+        // Credenciais Oficiais Firebase do Livro de Finanças
         const firebaseConfig = {  
             apiKey: "AIzaSyAKjavNwXaaNigtooZFaPF7-FyWg7qzGeI",  
             authDomain: "livro-de-financas.firebaseapp.com",  
@@ -580,7 +580,7 @@
         function finalizarCadastroCategoria() {
             document.getElementById('nova-categoria-nome').value = '';
             if (idCategoriaEditando) {
-                mostrarToast("Categoria updated!");
+                mostrarToast("Categoria atualizada!");
                 idCategoriaEditando = null;
                 document.getElementById('titulo-form-categoria').textContent = "Criar Nova Categoria";
                 document.getElementById('btn-categoria-submit').innerHTML = `<i class="fa-solid fa-plus mr-1"></i> Adicionar Categoria`;
@@ -647,7 +647,6 @@
             }
         }
 
-        // Renderização da lista para gerenciamento
         function renderizarListaCategorias() {
             const container = document.getElementById('lista-categorias-gerenciamento');
             if (!container) return;
@@ -1088,7 +1087,6 @@
             setTimeout(() => { modal.classList.add('hidden'); }, 200);
         }
 
-        // ATALHO PARA SELECIONAR RAPIDAMENTE STATUS DO PAGAMENTO NO MODAL
         function atalhoDefinirPagamento(tipo) {
             const totalTxt = document.getElementById('modal-pag-total').textContent.replace('R$ ', '');
             const total = parseFloat(totalTxt) || 0;
@@ -1119,7 +1117,6 @@
             const bParcial = document.getElementById('badge-status-parcial');
             const bPago = document.getElementById('badge-status-pago');
 
-            // Reset classes (Desativados)
             bPendente.className = "flex-1 text-center py-2 rounded-lg text-xs font-bold border border-slate-200 text-slate-400 dark:border-slate-800 cursor-pointer hover:bg-slate-100 dark:hover:bg-slate-800/50 transition";
             bParcial.className = "flex-1 text-center py-2 rounded-lg text-xs font-bold border border-slate-200 text-slate-400 dark:border-slate-800 select-none";
             bPago.className = "flex-1 text-center py-2 rounded-lg text-xs font-bold border border-slate-200 text-slate-400 dark:border-slate-800 cursor-pointer hover:bg-slate-100 dark:hover:bg-slate-800/50 transition";
@@ -1355,11 +1352,20 @@
         // LEITURA DOS DADOS EM TEMPO REAL NO FIREBASE REALTIME DATABASE
         function verificarEAlimentarDadosIniciais() {
             return new Promise((resolve, reject) => {
+                let carregouCategorias = false;
+                let carregouCatalogo = false;
+                let carregouPedidos = false;
+
+                const checarConclusaoGeral = () => {
+                    if (carregouCategorias && carregouCatalogo && carregouPedidos) {
+                        clearTimeout(timeout);
+                        resolve();
+                    }
+                };
+
                 const timeout = setTimeout(() => {
                     reject(new Error("Timeout ao conectar ao Firebase."));
-                }, 4000);
-
-                let primeiraCarga = true;
+                }, 6000);
 
                 db.ref('.info/connected').on('value', (snap) => {
                     if (snap.val() === true) {
@@ -1372,7 +1378,6 @@
 
                 // Categorias
                 db.ref('categorias').on('value', (snapshot) => {
-                    clearTimeout(timeout);
                     categorias = {};
                     snapshot.forEach(childSnapshot => {
                         const value = childSnapshot.val();
@@ -1381,14 +1386,9 @@
                     renderizarCategoriasFormulario();
                     renderizarListaCategorias();
                     renderizerSeletorCatalogo();
-                    
-                    if (primeiraCarga) {
-                        primeiraCarga = false;
-                        resolve();
-                    }
-                }, (err) => {
-                    reject(err);
-                });
+                    carregouCategorias = true;
+                    checarConclusaoGeral();
+                }, (err) => reject(err));
 
                 // Catálogo
                 db.ref('catalogo').on('value', (snapshot) => {
@@ -1398,7 +1398,9 @@
                     });
                     renderizerSeletorCatalogo();
                     renderizarListaCatalogo();
-                });
+                    carregouCatalogo = true;
+                    checarConclusaoGeral();
+                }, (err) => reject(err));
 
                 // Pedidos
                 db.ref('pedidos').on('value', (snapshot) => {
@@ -1408,7 +1410,9 @@
                     });
                     pedidos.sort((a, b) => b.id - a.id);
                     renderizarPedidos();
-                });
+                    carregouPedidos = true;
+                    checarConclusaoGeral();
+                }, (err) => reject(err));
             });
         }
 
